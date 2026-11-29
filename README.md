@@ -15,6 +15,7 @@ database with its admin page) from New app › **From a template** by answering 
 | `continuwuity` | A Matrix homeserver: your own chat server, federated with every other one |
 | `peertube` | Video hosting on your own domain, federated, with the videos in an S3-compatible bucket (R2) |
 | `wazuh` | A security platform: agents send events, Wazuh finds threats and shows them on a dashboard (indexer, manager and dashboard; about 4 GB) |
+| `weblate` | Web-based translation connected to your Git repositories, with PostgreSQL and Valkey |
 | `codemagic-patch` | Over-the-air updates for React Native and Capacitor apps, signing in with GitHub, Bitbucket Cloud or GitLab (you choose) |
 
 ## What a template is

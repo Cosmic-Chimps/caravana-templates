@@ -1,0 +1,54 @@
+{
+  "name": "weblate",
+  "title": "Weblate",
+  "version": "2026.11.2.1-1",
+  "description": "Web-based translation for your projects, connected to their Git repositories, with PostgreSQL and Valkey.",
+  "tags": ["translation", "localization", "git"],
+  "upstream": "https://docs.weblate.org",
+  "appName": "weblate",
+  "notes": "Sign in at https://{{domain}} as admin with the password you typed. Weblate sets that password again at every start, so change it in Configure, Variables & secrets (WEBLATE_ADMIN_PASSWORD) and deploy; a change made inside Weblate is undone at the next restart. The first start creates the database and takes a few minutes. Without an SMTP server Weblate can't send mail, so open registration, password resets and notifications don't work; choose Closed and add people yourself. Weblate pushes to your repositories with its own SSH key, shown in its admin pages. Every day at 03:00 UTC PostgreSQL is backed up (keeping 14) and Weblate's data volume too (keeping 7; Weblate stops for that backup, usually a few seconds). Weblate is set for a small instance (two web workers, one task worker, about 1 GB): for a busy one, raise WEBLATE_WORKERS and remove CELERY_WORKER_MODE.",
+  "inputs": [
+    {"name": "domain", "label": "Domain", "type": "domain",
+     "help": "Where Weblate is served. Its DNS must point at this server.", "example": "translate.example.com"},
+    {"name": "admin_email", "label": "Admin email", "type": "email",
+     "help": "The email of Weblate's admin account, which also receives its error reports.", "example": "you@example.com"},
+    {"name": "admin_password", "label": "Admin password", "type": "secret",
+     "help": "The password of the admin account. Keep a note of it: Caravana never shows it again.",
+     "example": "example-admin-password-123"},
+    {"name": "registration", "label": "Registration", "type": "choice", "default": "closed",
+     "help": "Whether anyone may create an account. Open registration needs mail, to confirm addresses.",
+     "choices": [{"value": "closed", "label": "Closed: you add people"}, {"value": "open", "label": "Open: anyone may sign up"}]},
+    {"name": "email", "label": "Mail", "type": "choice", "default": "none",
+     "help": "Weblate mails confirmations, password resets and notifications.",
+     "choices": [{"value": "none", "label": "No mail for now"}, {"value": "smtp", "label": "Through an SMTP server"}]},
+    {"name": "smtp_host", "label": "SMTP server", "type": "text", "pattern": "[A-Za-z0-9.-]{3,253}",
+     "help": "Its host name.", "example": "smtp.example.com", "when": {"email": "smtp"}},
+    {"name": "smtp_port", "label": "SMTP port", "type": "text", "pattern": "[0-9]{2,5}", "default": "587",
+     "help": "587 for STARTTLS, 465 for TLS. Weblate picks the encryption from the port: 25 and 587 use STARTTLS, 465 uses TLS, any other port sends without encryption.", "when": {"email": "smtp"}},
+    {"name": "smtp_user", "label": "SMTP user", "type": "text", "pattern": "[A-Za-z0-9._@+=-]{1,253}", "required": false,
+     "help": "Empty when the server takes mail without signing in.", "example": "weblate@example.com", "when": {"email": "smtp"}},
+    {"name": "smtp_password", "label": "SMTP password", "type": "secret", "required": false,
+     "help": "The SMTP user's password.", "example": "example-smtp-password", "when": {"email": "smtp"}},
+    {"name": "mail_from", "label": "Sender address", "type": "email",
+     "help": "The address Weblate's mail comes from.", "example": "weblate@example.com", "when": {"email": "smtp"}}
+  ],
+  "generated": [
+    {"name": "db_password", "length": 32, "alphabet": "alnum"}
+  ],
+  "services": {
+    "weblate": {
+      "domains": [{"host": "{{domain}}", "port": 8080}],
+      "health": {"path": "/healthz/"},
+      "secrets": [
+        {"name": "POSTGRES_PASSWORD", "value": "{{db_password}}"},
+        {"name": "WEBLATE_ADMIN_PASSWORD", "value": "{{admin_password}}"},
+        {"name": "WEBLATE_EMAIL_HOST_PASSWORD", "value": "{{smtp_password}}", "when": {"smtp_password": true}}
+      ],
+      "backup": {"engine": "volume", "keep": 7}
+    },
+    "postgres": {
+      "secrets": [{"name": "POSTGRES_PASSWORD", "value": "{{db_password}}"}],
+      "backup": {"engine": "postgres", "keep": 14}
+    }
+  }
+}

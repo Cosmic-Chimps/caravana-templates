@@ -1,0 +1,71 @@
+# Weblate (https://docs.weblate.org): web-based translation, connected to your Git repositories.
+# Three services, as upstream's own Compose setup (WeblateOrg/docker-compose) has them: Weblate, with
+# its data (Git checkouts, SSH keys, its secret) on a volume; PostgreSQL on a volume; and Valkey, the
+# cache and task queue. Traefik terminates HTTPS in front of Weblate. No secret is in this file: the
+# passwords are the services' secrets (see template.json).
+#
+# Left out from upstream's file: read_only and tmpfs (Caravana runs the container as the image
+# declares it), and the /app/cache volume (a cache; upstream allows a tmpfs for it).
+services:
+  weblate:
+    image: weblate/weblate:2026.11.2.1
+    expose: ["8080"]
+    # Weblate's documentation asks for 3 GB on a busy instance; two web workers and one Celery
+    # worker keep a small one near 1.1 GB idle (2026.11.2.1, measured). Raise WEBLATE_WORKERS and
+    # remove CELERY_WORKER_MODE for more.
+    mem_reservation: 1280m
+    mem_limit: 3072m
+    environment:
+      WEBLATE_SITE_DOMAIN: "{{domain}}"
+      WEBLATE_SITE_TITLE: Weblate
+      WEBLATE_ADMIN_NAME: Weblate Admin
+      WEBLATE_ADMIN_EMAIL: "{{admin_email}}"
+      WEBLATE_REGISTRATION_OPEN: "0" # when registration=closed
+      WEBLATE_REGISTRATION_OPEN: "1" # when registration=open
+      WEBLATE_WORKERS: "2"
+      CELERY_WORKER_MODE: single
+      WEBLATE_LOGLEVEL: INFO
+      # Behind Traefik: links and cookies are HTTPS, and the client's address is read from the
+      # X-Forwarded-For header that Traefik (10.99.0.1, its address on caravana0) adds.
+      WEBLATE_ENABLE_HTTPS: "1"
+      WEBLATE_SECURE_PROXY_SSL_HEADER: HTTP_X_FORWARDED_PROTO,https
+      WEBLATE_IP_PROXY_HEADER: HTTP_X_FORWARDED_FOR
+      WEBLATE_TRUSTED_PROXY_ADDRESSES: 10.99.0.1
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: weblate
+      POSTGRES_DB: weblate
+      REDIS_HOST: valkey
+      REDIS_PORT: "6379"
+      WEBLATE_EMAIL_HOST: "{{smtp_host}}" # when email=smtp
+      WEBLATE_EMAIL_PORT: "{{smtp_port}}" # when email=smtp
+      WEBLATE_EMAIL_HOST_USER: "{{smtp_user}}" # when smtp_user
+      WEBLATE_SERVER_EMAIL: "{{mail_from}}" # when email=smtp
+      WEBLATE_DEFAULT_FROM_EMAIL: "{{mail_from}}" # when email=smtp
+    volumes:
+      - data:/app/data
+
+  postgres:
+    # The major Weblate's own Compose file names (PostgreSQL 15 or later is required). Moving to a later
+    # major needs a dump and restore.
+    image: postgres:19.0-alpine
+    expose: ["5432"]
+    mem_limit: 512m
+    environment:
+      POSTGRES_USER: weblate
+      POSTGRES_DB: weblate
+    volumes:
+      - db:/var/lib/postgresql # PostgreSQL 18 and later keep their data under /var/lib/postgresql/<major>
+
+  valkey:
+    image: valkey/valkey:9.2.1
+    expose: ["6379"]
+    command: ["valkey-server", "--save", "60", "1", "--loglevel", "warning"]
+    mem_reservation: 64m
+    mem_limit: 256m
+    volumes:
+      - cache:/data
+
+volumes:
+  data: {}
+  db: {}
+  cache: {}
