@@ -30,6 +30,9 @@ services:
     expose: ["1514", "1515", "55000"]
     mem_reservation: 1024m
     mem_limit: 1536m
+    # The Wazuh daemons chroot into /var/ossec (wazuh-analysisd stops at start without it), which
+    # Caravana's hardened default leaves out.
+    cap_add: [SYS_CHROOT]
     environment:
       INDEXER_URL: https://indexer:9200
       INDEXER_USERNAME: admin
