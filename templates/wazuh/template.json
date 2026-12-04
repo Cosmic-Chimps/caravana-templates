@@ -278,7 +278,8 @@
         "keep": 7
       },
       "health": {
-        "port": 55000
+        "port": 55000,
+        "startPeriod": 600000000000
       }
     },
     "dashboard": {
