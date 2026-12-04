@@ -33,6 +33,9 @@ services:
     # The Wazuh daemons chroot into /var/ossec (wazuh-analysisd stops at start without it), which
     # Caravana's hardened default leaves out.
     cap_add: [SYS_CHROOT]
+    # Its health check (template.json) is TCP on 55000, which wazuh-apid binds last, about 2 minutes
+    # after start; startPeriod 600000000000 is 10 minutes, in nanoseconds because template JSON can't
+    # read "10m" yet.
     environment:
       INDEXER_URL: https://indexer:9200
       INDEXER_USERNAME: admin
