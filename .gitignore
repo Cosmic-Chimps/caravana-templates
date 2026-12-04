@@ -1,0 +1,9 @@
+# What `caravana template bundle . dist` writes (the release workflow publishes it).
+/dist/
+
+# Claude Code: its worktrees and each person's own settings.
+/.claude/worktrees/
+/.claude/settings.local.json
+
+# macOS.
+.DS_Store
