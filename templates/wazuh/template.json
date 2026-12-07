@@ -279,7 +279,7 @@
       },
       "health": {
         "port": 55000,
-        "startPeriod": 600000000000
+        "startPeriod": "10m"
       }
     },
     "dashboard": {
